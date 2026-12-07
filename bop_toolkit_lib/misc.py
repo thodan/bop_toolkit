@@ -14,6 +14,7 @@ import argparse
 import numpy as np
 from scipy.spatial import distance
 
+from bop_toolkit_lib import common_utils
 from bop_toolkit_lib import transform
 
 logging.basicConfig()
@@ -424,8 +425,7 @@ def run_command(cmd):
     :param cmd: Command to run.
     """
     log("Running: " + " ".join(cmd))
-    if subprocess.call(cmd) != 0:
-        raise RuntimeError(f"{cmd} failed!")
+    common_utils.run_subprocess(cmd, "Command failed")
 
 
 def get_logger(name: str):

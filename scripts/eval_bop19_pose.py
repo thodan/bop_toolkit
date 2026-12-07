@@ -7,10 +7,10 @@ import os
 import time
 import argparse
 import multiprocessing
-import subprocess
 import numpy as np
 
 from bop_toolkit_lib import config
+from bop_toolkit_lib import common_utils
 from bop_toolkit_lib import inout
 from bop_toolkit_lib import misc
 
@@ -165,8 +165,9 @@ for result_filename in result_filenames:
             ]
 
         logger.info("Running: " + " ".join(calc_errors_cmd))
-        if subprocess.call(calc_errors_cmd) != 0:
-            raise RuntimeError("Calculation of pose errors failed.")
+        common_utils.run_subprocess(
+            calc_errors_cmd, "Calculation of pose errors failed"
+        )
 
         # Paths (rel. to p['eval_path']) to folders with calculated pose errors.
         # For VSD, there is one path for each setting of tau. For the other pose
@@ -214,13 +215,15 @@ for result_filename in result_filenames:
         if args.num_workers == 1:
             for calc_scores_cmd in calc_scores_cmds:
                 logger.info("Running: " + " ".join(calc_scores_cmd))
-                if subprocess.call(calc_scores_cmd) != 0:
-                    raise RuntimeError("Calculation of performance scores failed.")
+                common_utils.run_subprocess(
+                    calc_scores_cmd, "Calculation of performance scores failed"
+                )
         else:
             with multiprocessing.Pool(args.num_workers) as pool:
-                pool.map_async(misc.run_command, calc_scores_cmds)
+                scores_result = pool.map_async(misc.run_command, calc_scores_cmds)
                 pool.close()
                 pool.join()
+                scores_result.get()
 
         recalls = []
         for error_sign, error_dir_path in error_dir_paths.items():

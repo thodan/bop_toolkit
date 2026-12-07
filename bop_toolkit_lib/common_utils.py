@@ -1,3 +1,7 @@
+import shlex
+import signal
+import subprocess
+
 import numpy as np
 from PIL import Image
 
@@ -69,3 +73,30 @@ def cast_to_numpy(x, dtype=None) -> np.ndarray:
     if dtype is not None:
         arr = arr.astype(dtype)
     return arr
+
+
+def run_subprocess(command, failure_message):
+    """Run an argument list, inheriting stdout/stderr, and report failures.
+
+    :param command: Sequence of command arguments (executed without a shell).
+    :param failure_message: Context describing the failed operation.
+    :raises RuntimeError: If the child exits unsuccessfully or is killed by a signal.
+      Errors starting the process propagate as OSError.
+    """
+    returncode = subprocess.call(command)
+    if returncode == 0:
+        return
+
+    if returncode < 0:
+        try:
+            signal_name = signal.Signals(-returncode).name
+        except ValueError:
+            signal_name = "unknown signal"
+        reason = "signal {} ({})".format(-returncode, signal_name)
+    else:
+        reason = "exit code {}".format(returncode)
+    raise RuntimeError(
+        "{}: {}.\nCommand: {}".format(
+            failure_message, reason, shlex.join(command)
+        )
+    )
