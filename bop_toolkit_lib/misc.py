@@ -20,6 +20,24 @@ from bop_toolkit_lib import transform
 logging.basicConfig()
 
 
+def str2bool(v):
+    """Parse a command-line flag value such as "True", "False", "1" or "0".
+
+    ``bool("False")`` is True, so string flags must be parsed explicitly.
+
+    :param v: String or bool.
+    :return: The bool value.
+    """
+    if isinstance(v, bool):
+        return v
+    s = str(v).strip().lower()
+    if s in ("1", "true", "yes", "y"):
+        return True
+    if s in ("0", "false", "no", "n"):
+        return False
+    raise argparse.ArgumentTypeError(f"Expected a boolean value, got {v!r}.")
+
+
 def log(s):
     """A logging function.
 
