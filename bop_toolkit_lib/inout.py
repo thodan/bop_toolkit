@@ -8,6 +8,8 @@ import gzip
 import struct
 import shutil
 import logging
+import errno
+import time
 
 import numpy as np
 import numpy.typing as npt
@@ -74,6 +76,7 @@ def load_json(path: Union[str,Path], keys_to_int=False):
     """Loads content of a JSON file.
 
     :param path: Path to the JSON file. If ".json.gz" extension, opens with gzip.
+    Stale file handles are retried up to three times, one second apart.
     :return: Content of the loaded JSON file.
     """
     path = Path(path)
@@ -83,19 +86,32 @@ def load_json(path: Union[str,Path], keys_to_int=False):
     def convert_keys_to_int(x):
         return {int(k) if k.lstrip("-").isdigit() else k: v for k, v in x.items()}
     
-    # Open+decompress with gzip if ".json.gz" file extension
-    if path.as_posix().endswith('.json.gz'):
-        f = gzip.open(path, "rt", encoding="utf8")
-    else:
-        f = open(path, "r")
-    if keys_to_int:
-        content = json.load(f, object_hook=lambda x: convert_keys_to_int(x))
-    else:
-        content = json.load(f)
-
-    f.close()
-
-    return content
+    max_attempts = 4  # Initial attempt plus three retries.
+    for attempt in range(1, max_attempts + 1):
+        try:
+            # Reopen on every attempt; a stale handle cannot be reused.
+            if path.as_posix().endswith('.json.gz'):
+                f = gzip.open(path, "rt", encoding="utf8")
+            else:
+                f = open(path, "r")
+            with f:
+                if keys_to_int:
+                    return json.load(f, object_hook=convert_keys_to_int)
+                return json.load(f)
+        except OSError as exc:
+            if exc.errno != errno.ESTALE:
+                raise
+            if attempt == max_attempts:
+                raise OSError(
+                    exc.errno,
+                    "Failed to load JSON after {} attempts: stale file handle persisted".format(max_attempts),
+                    str(path),
+                ) from exc
+            logging.getLogger(__name__).warning(
+                "Stale file handle loading JSON %s (attempt %d/%d); reopening in 1 second",
+                path, attempt, max_attempts,
+            )
+            time.sleep(1)
 
 
 def save_json(path: Union[str,Path], content: dict, compress=False, verbose=False):
