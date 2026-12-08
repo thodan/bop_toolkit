@@ -20,7 +20,8 @@ class TestSubprocess(unittest.TestCase):
         with self.assertRaises(RuntimeError) as raised:
             common_utils.run_subprocess(command, "Evaluation failed")
         self.assertIn("Evaluation failed: exit code 7.", str(raised.exception))
-        self.assertIn("Command: " + shlex.join(command), str(raised.exception))
+        displayed_command = str(raised.exception).split("\nCommand: ", 1)[1]
+        self.assertEqual(shlex.split(displayed_command), command)
 
     @unittest.skipUnless(os.name == "posix", "Negative signal return codes require POSIX")
     def test_signal(self):

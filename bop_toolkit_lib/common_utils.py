@@ -97,6 +97,6 @@ def run_subprocess(command, failure_message):
         reason = "exit code {}".format(returncode)
     raise RuntimeError(
         "{}: {}.\nCommand: {}".format(
-            failure_message, reason, shlex.join(command)
+            failure_message, reason, " ".join(shlex.quote(arg) for arg in command)
         )
     )
