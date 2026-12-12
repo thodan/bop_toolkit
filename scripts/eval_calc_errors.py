@@ -105,10 +105,12 @@ parser.add_argument("--error_type", default=p["error_type"])
 parser.add_argument("--vsd_deltas", default=vsd_deltas_str)
 parser.add_argument("--vsd_taus", default=",".join(map(str, p["vsd_taus"])))
 parser.add_argument(
-    "--vsd_normalized_by_diameter", default=p["vsd_normalized_by_diameter"]
+    "--vsd_normalized_by_diameter",
+    default=p["vsd_normalized_by_diameter"],
+    type=misc.str2bool,
 )
 parser.add_argument("--max_sym_disc_step", default=p["max_sym_disc_step"])
-parser.add_argument("--skip_missing", default=p["skip_missing"])
+parser.add_argument("--skip_missing", default=p["skip_missing"], type=misc.str2bool)
 parser.add_argument("--renderer_type", default=p["renderer_type"])
 parser.add_argument(
     "--result_filenames",
